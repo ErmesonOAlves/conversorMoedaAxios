@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor com Delay</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 50px; background: #f4f7f6; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); width: 320px; text-align: center; }
+        input { width: 100%; padding: 12px; margin: 15px 0; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 18px; }
+        
+        
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none; 
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .resultado-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-weight: bold; }
+        .valor-convertido { color: #27ae60; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Conversor Pro</h2>
+    <input type="number" id="valorReal" placeholder="R$ Digite o valor em reais" oninput="converter()">
+    
+    <div id="spinner" class="loader"></div>
+
+    <div id="resultado"></div>
+</div>
+
+<script>
+    
+    let timeoutMoeda = null;
+
+    async function converter() {
+        const valor = document.getElementById('valorReal').value;
+        const divResultado = document.getElementById('resultado');
+        const spinner = document.getElementById('spinner');
+
+        
+        if (!valor || valor <= 0) {
+            divResultado.innerHTML = "";
+            spinner.style.display = "none";
+            return;
+        }
+
+        clearTimeout(timeoutMoeda);
+
+        timeoutMoeda = setTimeout(async () => {
+            
+            spinner.style.display = "block";
+            divResultado.innerHTML = "";
+
+            try {
+               
+                await new Promise(resolve => setTimeout(resolve, 1500));
+
+                const url = 'https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL';
+                const response = await fetch(url);
+                const data = await response.json();
+
+                const dolar = parseFloat(data.USDBRL.bid);
+                const euro = parseFloat(data.EURBRL.bid);
+
+                divResultado.innerHTML = `
+                    <div class="resultado-item">
+                        <span>Dólar:</span>
+                        <span class="valor-convertido">US$ ${(valor / dolar).toFixed(2)}</span>
+                    </div>
+                    <div class="resultado-item">
+                        <span>Euro:</span>
+                        <span class="valor-convertido">€ ${(valor / euro).toFixed(2)}</span>
+                    </div>
+                `;
+
+            } catch (error) {
+                divResultado.innerHTML = "<p style='color:red'>Erro na conexão.</p>";
+            } finally {
+                spinner.style.display = "none";
+            }
+        }, 500); 
+    }
+</script>
+
+</body>
+</html>
